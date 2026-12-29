@@ -17,6 +17,7 @@ import { ContactPage } from "./pages/contact-page";
 import { AccountPage } from "./pages/account-page";
 import { LegalPage } from "./pages/legal-page";
 import { ApcPage } from "./pages/apc-page";
+import { AdminPage } from "./pages/admin-page";
 import { SessionProvider } from "./session";
 import { ReaderPage } from "./pages/reader-page";
 import { articleByDoi } from "@/lib/doi";
@@ -53,6 +54,8 @@ function PageRouter() {
       return <AccountPage />;
     case "apc":
       return <ApcPage />;
+    case "admin":
+      return <AdminPage />;
     case "legal":
       return <LegalPage />;
     case "doi":

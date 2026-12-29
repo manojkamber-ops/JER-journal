@@ -17,12 +17,13 @@ export type PageId =
   | "account"
   | "legal"
   | "apc"
+  | "admin"
   | "reader"
   | "doi";
 
 const PAGES: PageId[] = [
   "home", "about", "editorial-board", "current-issue", "archive", "article", "submission",
-  "author-guidelines", "policies", "contact", "news", "account", "legal", "apc", "reader", "doi",
+  "author-guidelines", "policies", "contact", "news", "account", "legal", "apc", "admin", "reader", "doi",
 ];
 
 export type NavOptions = {

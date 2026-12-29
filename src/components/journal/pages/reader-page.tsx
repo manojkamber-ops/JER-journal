@@ -139,7 +139,7 @@ export function ReaderPage({ articleId, defaultView = "epub" }: { articleId: str
   useEffect(() => () => URL.revokeObjectURL(pdfUrl), [pdfUrl]);
 
   useEffect(() => {
-    const url = `/papers/${article.id}.pdf`;
+    const url = article.pdfUrl ?? `/papers/${article.id}.pdf`;
     fetch(url, { method: "HEAD" })
       .then((r) => {
         if (r.ok && (r.headers.get("content-type") ?? "").includes("pdf")) {
@@ -147,7 +147,7 @@ export function ReaderPage({ articleId, defaultView = "epub" }: { articleId: str
         }
       })
       .catch(() => {});
-  }, [article.id]);
+  }, [article.id, article.pdfUrl]);
 
   const update = (patch: Partial<Settings>) =>
     setSettings((s) => {

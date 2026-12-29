@@ -89,7 +89,14 @@ Key files:
 - **Search engines:** the whole site is deliberately **hidden** (`robots.txt` `Disallow: /`, meta `noindex, nofollow`).
 
 ### Adding papers
-- **Normal route:** Sanity Studio → Papers → Volume → Issue → **+** (volume, issue, year and date are pre-filled).
+- **Admin portal** (https://www.jer-journal.org/#/admin): sign in with an editor account (email listed in the Vercel
+  environment variable `ADMIN_EMAILS`, comma-separated) → **Add a paper**: volume, issue, article number, title, type,
+  DOI (optional; blank = `10.17256/JER.<year>.<vol>.<issue>.<NNN>`), authors (title, role, email, affiliation),
+  abstract, keywords, JEL, pages, dates, full text (plain text, numbered headings), references (one per line),
+  optional PDF (< 4 MB) → **Publish**. Stored in the Neon table `PortalPaper`; published ones are merged with the
+  Sanity papers and appear within about a minute. Drafts are hidden. Code: `src/components/journal/pages/admin-page.tsx`,
+  `src/lib/portal-form.ts`, `src/lib/portal-papers.ts`, `src/app/api/admin/*`, `src/app/api/paper-pdf`.
+- **Sanity Studio route:** Sanity Studio → Papers → Volume → Issue → **+** (volume, issue, year and date are pre-filled).
   Optional author fields Title / Role / Email produce the "name¹ / role, institution email" author layout.
   Leave "Full text" empty for a locked, abstract-only paper. Publish → live within about a minute.
 - **Converting PDFs/DOCX** (as done in this session): extract text, rebuild tables, crop figures as images, create

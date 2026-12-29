@@ -89,3 +89,17 @@ model AlertSubscription {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+/// Papers added in the website's admin portal (#/admin). `form` holds what the editor entered; published papers are
+/// shown on the site together with the papers from Sanity.
+model PortalPaper {
+  id        String   @id // article id, e.g. 2026-v31-i1-25
+  status    String   @default("draft") // "draft" | "published"
+  form      Json
+  pdf       Bytes?
+  pdfName   String?
+  pdfSize   Int?
+  createdBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

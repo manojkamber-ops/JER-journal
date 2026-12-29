@@ -99,6 +99,8 @@ export type Article = {
   citations: number;
   downloads: number;
   pdfSize: string;
+  /** The paper's own PDF (e.g. uploaded in the admin portal), shown in the reader instead of the generated one. */
+  pdfUrl?: string;
   type: "Research Article" | "Review Article" | "Short Communication" | "Editorial";
   /** false marks a genuine published article; anything else is illustrative sample content (tagged "Sample article"). */
   sample?: boolean;
@@ -576,7 +578,7 @@ export function paperToArticle(paper: PaperSpec): Article {
   const seq = paper.id.split("-").pop()!;
   return {
     ...meta,
-    doi: `${JOURNAL_INFO.doiPrefix}/JER.${paper.year}.${paper.volume}.${paper.issue}.${seq.padStart(3, "0")}`,
+    doi: paper.doi?.trim() || `${JOURNAL_INFO.doiPrefix}/JER.${paper.year}.${paper.volume}.${paper.issue}.${seq.padStart(3, "0")}`,
     authors: authors.map((au) => {
       const aff = affiliationOf(au);
       return { name: au.name, affiliation: `${aff.institution}, ${aff.city}, ${aff.country}`, corresponding: au.corresponding };

@@ -13,6 +13,8 @@ export type PaperSpec = Omit<Article, "authors" | "structuredAuthors" | "affilia
   /** `affiliation` may be given inline; otherwise it is looked up in AUTHOR_AFFILIATIONS by name. */
   /** role (e.g. "Research scholar"), title (e.g. "Dr.") and email are optional; when given, the article page lists each author with them. */
   authors: { name: string; corresponding?: boolean; affiliation?: Affiliation; role?: string; title?: string; email?: string }[];
+  /** DOI to show for the paper (e.g. one registered with Crossref). Omit to use 10.17256/JER.<year>.<vol>.<issue>.<NNN>. */
+  doi?: string;
   /** Cited as [n] / {n} in the body, numbered in the order listed here. */
   refs: RefSpec[];
   /** Full text. Omit for an abstract-only paper: the site then shows its abstract and references, and the full paper is requested from the authors. */
