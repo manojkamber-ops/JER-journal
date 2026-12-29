@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ExternalLink, FilePlus2, FileText, Loader2, Lock, Pencil, Plus, Trash2, Upload, X } from "lucide-react";
+import { ExternalLink, FilePlus2, FileText, Loader2, Lock, Mail, Pencil, Plus, Send, Trash2, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,6 +20,7 @@ import {
   type PortalForm,
 } from "@/lib/portal-form";
 import { emailjsEnabled, sendAcceptanceEmails } from "@/lib/emailjs";
+import { acceptanceEmail, type LetterPaper } from "@/lib/email";
 
 // Admin portal (#/admin): editors add, edit, publish and remove papers. Papers are stored in the site's database and
 // appear on the website (in their volume and issue) as soon as they are published.
@@ -28,32 +29,34 @@ type Me = { signedIn: boolean; email: string | null; admin: boolean; configured:
 type Row = { id: string; status: string; form: PortalForm; pdfName: string | null; pdfSize: number | null; updatedAt: string };
 type Editing = { form: PortalForm; previousId?: string; status: string; pdfName?: string | null };
 
-/** Emails the acceptance / publication letter to the paper's authors; returns a line for the notice. */
-async function notifyAuthors(form: PortalForm, id: string): Promise<ReactNode> {
-  if (!emailjsEnabled()) return null;
-  const withEmail = form.authors.filter((a) => a.email.trim());
-  if (!withEmail.length) return <> No acceptance letter was sent: no author has an email address.</>;
-  const { sent, failed } = await sendAcceptanceEmails(withEmail, {
-    id,
-    title: form.title,
-    type: form.type,
-    authors: form.authors.map((a) => a.name).filter(Boolean),
-    volume: form.volume,
-    issue: form.issue,
-    year: volumeYear(form.volume),
-    pages: form.pages,
-    doi: form.doi.trim() || defaultDoi(form),
-    received: form.received,
-    accepted: form.accepted,
-    publishedOnline: form.publishedOnline,
+/** The paper details used in the acceptance letter. */
+const letterPaper = (form: PortalForm, id: string): LetterPaper => ({
+  id,
+  title: form.title,
+  type: form.type,
+  authors: form.authors.map((a) => a.name).filter(Boolean),
+  volume: form.volume,
+  issue: form.issue,
+  year: volumeYear(form.volume),
+  pages: form.pages,
+  doi: form.doi.trim() || defaultDoi(form),
+  received: form.received,
+  accepted: form.accepted,
+  publishedOnline: form.publishedOnline,
+});
+
+/** Authors who will receive the letter (those with an email address, once each). */
+const letterRecipients = (form: PortalForm) => {
+  const seen = new Set<string>();
+  return form.authors.filter((a) => {
+    const e = a.email.trim().toLowerCase();
+    if (!e || seen.has(e)) return false;
+    seen.add(e);
+    return true;
   });
-  return (
-    <>
-      {sent.length > 0 && <> Acceptance letter emailed to {sent.join(", ")}.</>}
-      {failed.length > 0 && <> The letter could not be sent to {failed.join(", ")}.</>}
-    </>
-  );
-}
+};
+
+type Preview = { id: string; form: PortalForm; who: number };
 
 const TYPES: PortalForm["type"][] = ["Research Article", "Review Article", "Short Communication"];
 
@@ -78,6 +81,22 @@ export function AdminPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState<ReactNode>("");
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [sending, setSending] = useState(false);
+  const [sentTo, setSentTo] = useState<Record<string, string[]>>({});
+
+  const openPreview = (id: string, form: PortalForm) => setPreview({ id, form, who: 0 });
+
+  async function sendLetter() {
+    if (!preview) return;
+    setSending(true);
+    const { sent, failed } = await sendAcceptanceEmails(letterRecipients(preview.form), letterPaper(preview.form, preview.id));
+    setSending(false);
+    setPreview(null);
+    if (sent.length) setSentTo((m) => ({ ...m, [preview.id]: sent }));
+    setError(failed.length ? `The acceptance mail could not be sent to ${failed.join(", ")}. Check EmailJS → Email History.` : "");
+    setNotice(sent.length ? <>Acceptance mail for <strong>{preview.id}</strong> sent to {sent.join(", ")}.</> : "");
+  }
 
   const loadList = useCallback(async () => {
     const data = await api<{ papers: Row[]; otherIds: string[] }>("/api/admin/papers");
@@ -166,7 +185,7 @@ export function AdminPage() {
         await api(`/api/admin/papers/pdf?id=${encodeURIComponent(res.id)}`, { method: "POST", body: fd });
       }
       const firstPublish = res.status === "published" && editing.status !== "published";
-      const mailed = firstPublish ? await notifyAuthors(editing.form, res.id) : null;
+      const savedForm = editing.form;
       await loadList();
       setEditing(null);
       setFile(null);
@@ -174,7 +193,7 @@ export function AdminPage() {
         res.status === "published" ? (
           <>
             <strong>{res.id}</strong> is published. It appears on the website within about a minute (reload the page):{" "}
-            <a className="underline" href={`#/article/${res.id}`}>open the article</a>.{mailed}
+            <a className="underline" href={`#/article/${res.id}`}>open the article</a>.
           </>
         ) : (
           <>
@@ -182,6 +201,7 @@ export function AdminPage() {
           </>
         ),
       );
+      if (firstPublish && emailjsEnabled() && letterRecipients(savedForm).length) openPreview(res.id, savedForm);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -194,9 +214,9 @@ export function AdminPage() {
     setError("");
     try {
       await api("/api/admin/papers", { method: "POST", body: JSON.stringify({ form: r.form, status, previousId: r.id }) });
-      const mailed = status === "published" && r.status !== "published" ? await notifyAuthors(r.form, r.id) : null;
       await loadList();
-      setNotice(<><strong>{r.id}</strong> {status === "published" ? "is published (visible within about a minute)." : "is now a draft and hidden from the website."}{mailed}</>);
+      setNotice(<><strong>{r.id}</strong> {status === "published" ? "is published (visible within about a minute)." : "is now a draft and hidden from the website."}</>);
+      if (status === "published" && r.status !== "published" && emailjsEnabled() && letterRecipients(r.form).length) openPreview(r.id, r.form);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -482,7 +502,7 @@ export function AdminPage() {
             </Button>
             {problems.length > 0 && <span className="font-sans text-xs text-gray-500">To publish: {problems[0]}</span>}
             {problems.length === 0 && editing.status !== "published" && emailjsEnabled() && (
-              <span className="font-sans text-xs text-gray-500">Publishing emails an acceptance letter to every author with an email address.</span>
+              <span className="font-sans text-xs text-gray-500">After publishing you will see the acceptance mail to preview and send.</span>
             )}
           </div>
         </div>
@@ -550,6 +570,17 @@ export function AdminPage() {
                           <Button size="sm" variant="outline" onClick={() => navigate("article", { articleId: r.id })}>
                             <ExternalLink className="w-3.5 h-3.5 mr-1" /> View
                           </Button>
+                          {emailjsEnabled() && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busy || !letterRecipients(r.form).length}
+                              title={letterRecipients(r.form).length ? "Preview and send the acceptance mail" : "No author has an email address"}
+                              onClick={() => openPreview(r.id, r.form)}
+                            >
+                              <Mail className="w-3.5 h-3.5 mr-1" /> {sentTo[r.id] ? "Sent ✓ · Send again" : "Acceptance mail"}
+                            </Button>
+                          )}
                           <Button size="sm" variant="ghost" disabled={busy} onClick={() => setStatus(r, "draft")}>
                             Unpublish
                           </Button>
@@ -570,6 +601,56 @@ export function AdminPage() {
           </table>
         </div>
       )}
+      {preview && (() => {
+        const to = letterRecipients(preview.form);
+        const who = to[Math.min(preview.who, to.length - 1)];
+        const msg = who ? acceptanceEmail(who, letterPaper(preview.form, preview.id)) : null;
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Acceptance mail preview">
+            <div className="flex max-h-[92vh] w-full max-w-3xl flex-col rounded-md bg-white shadow-xl">
+              <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+                <div className="font-sans">
+                  <div className="text-xs uppercase tracking-widest text-accent">Acceptance mail — preview</div>
+                  <div className="mt-1 text-sm text-gray-700">
+                    <b>From:</b> Journal of Economic Research &lt;no-reply@jer-journal.org&gt;
+                  </div>
+                  <div className="text-sm text-gray-700">
+                    <b>To:</b> {to.map((a) => `${a.name} <${a.email.trim()}>`).join(", ")}
+                  </div>
+                  {msg && <div className="text-sm text-gray-700"><b>Subject:</b> {msg.subject}</div>}
+                </div>
+                <button aria-label="Close" className="text-gray-500 hover:text-gray-800" disabled={sending} onClick={() => setPreview(null)}>
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              {to.length > 1 && (
+                <div className="flex flex-wrap items-center gap-2 border-b border-border px-5 py-2 font-sans text-xs text-gray-600">
+                  Each author gets a personal copy. Showing the copy for:
+                  {to.map((a, i) => (
+                    <button
+                      key={a.email}
+                      className={`rounded-sm px-2 py-0.5 ${i === preview.who ? "bg-primary text-primary-foreground" : "bg-gray-100"}`}
+                      onClick={() => setPreview({ ...preview, who: i })}
+                    >
+                      {a.name || a.email}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <iframe title="Acceptance mail" className="min-h-[50vh] w-full flex-1 bg-[#eceff1]" sandbox="" srcDoc={msg?.html ?? ""} />
+              <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border px-5 py-3">
+                <Button variant="ghost" disabled={sending} onClick={() => setPreview(null)}>
+                  Not now
+                </Button>
+                <Button disabled={sending || !to.length} onClick={sendLetter}>
+                  {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                  Send acceptance mail{to.length > 1 ? ` to ${to.length} authors` : ""}
+                </Button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
       <p className="mt-4 font-sans text-xs text-gray-500">
         Published papers appear on the website within about a minute (reload the page). Papers from Sanity Studio are not listed here.
       </p>
