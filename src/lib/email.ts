@@ -50,7 +50,7 @@ const details = (rows: [string, string][]) =>
  * Publisher-style transactional email (clean white page, journal masthead, grey legal footer).
  * Blocks are raw HTML (escaped by the caller); plain strings become paragraphs.
  */
-function layout(title: string, blocks: string[], preheader = "") {
+function layout(title: string, blocks: string[], preheader = "", signoff?: string) {
   const p = (b: string) => (b.startsWith("<table") ? b : `<p style="margin:0 0 16px">${b}</p>`);
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
 <body style="margin:0;padding:0;background:#eceff1">
@@ -68,7 +68,7 @@ function layout(title: string, blocks: string[], preheader = "") {
 <h1 style="margin:0 0 20px;font-family:${SANS};font-size:24px;line-height:1.3;font-weight:600;color:#111827">${esc(title)}</h1>
 ${blocks.map(p).join("\n")}
 </td></tr>
-<tr><td style="padding:0 32px 28px;font-family:${SANS};font-size:15px;line-height:1.6;color:#1f2937">Kind regards,<br><b>Editorial Office</b><br>${esc(JOURNAL_INFO.title)}</td></tr>
+<tr><td style="padding:0 32px 28px;font-family:${SANS};font-size:15px;line-height:1.6;color:#1f2937">${signoff ?? `Kind regards,<br><b>Editorial Office</b><br>${esc(JOURNAL_INFO.title)}`}</td></tr>
 <tr><td style="padding:22px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;font-family:${SANS};font-size:12px;line-height:1.6;color:#6b7280">
 This is an automated message from the ${esc(JOURNAL_INFO.title)}; replies go to the editorial office.<br>
 <a href="${SITE}" style="color:${LINK};text-decoration:none">www.jer-journal.org</a> &nbsp;·&nbsp; <a href="mailto:${esc(JOURNAL_INFO.contactEmail)}" style="color:${LINK};text-decoration:none">${esc(JOURNAL_INFO.contactEmail)}</a><br>
@@ -138,45 +138,88 @@ export function signInEmail(user: { name: string; email: string }, info: { at: D
 const longDate = (iso: string) =>
   iso ? new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }) : "";
 
-/** Letter to an author when their paper is published from the admin portal (acceptance + publication notice). */
-export function acceptanceEmail(
-  author: { name: string; email: string },
-  paper: { id: string; title: string; type: string; authors: string[]; volume: number; issue: number; year: number; pages: string; doi: string; received: string; accepted: string; publishedOnline: string },
-) {
+export type LetterAuthor = { name: string; email: string; title?: string; department?: string; institution?: string; city?: string; country?: string };
+export type LetterPaper = {
+  id: string; title: string; type: string; authors: string[]; volume: number; issue: number; year: number;
+  pages: string; doi: string; received: string; accepted: string; publishedOnline: string;
+};
+
+/** Formal acceptance-and-publication letter to an author, sent when their paper is first published from the admin portal. */
+export function acceptanceEmail(author: LetterAuthor, paper: LetterPaper, sentOn = new Date()) {
   const url = `${SITE}/#/article/${paper.id}`;
   const doiUrl = `https://doi.org/${paper.doi}`;
+  const ref = `JER-${paper.id}`;
+  const today = sentOn.toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" });
+  const fullName = [author.title?.trim(), author.name.trim()].filter(Boolean).join(" ");
+  const salutation = author.title?.trim() ? `${author.title.trim()} ${author.name.trim().split(/\s+/).pop()}` : author.name.trim();
+  const address = [author.department, author.institution, [author.city, author.country].filter((x) => x?.trim()).join(", ")]
+    .map((x) => x?.trim()).filter(Boolean) as string[];
+  const issue = `Volume ${paper.volume}, Issue ${paper.issue} (${paper.year})${paper.pages ? `, pp. ${paper.pages}` : ""}`;
   const citation = `${paper.authors.join(", ")} (${paper.year}). ${paper.title}. ${JOURNAL_INFO.title}, ${paper.volume}(${paper.issue})${paper.pages ? `, ${paper.pages}` : ""}. https://doi.org/${paper.doi}`;
-  const title = "Your article has been accepted and published";
-  const rows: [string, string][] = [
-    ["Article title", `<b>${esc(paper.title)}</b>`],
-    ["Authors", esc(paper.authors.join(", "))],
-    ["Article type", esc(paper.type)],
-    ["Issue", `Volume ${paper.volume}, Issue ${paper.issue} (${paper.year})${paper.pages ? `, pp. ${esc(paper.pages)}` : ""}`],
-    ...(paper.received ? [["Received", esc(longDate(paper.received))] as [string, string]] : []),
-    ...(paper.accepted ? [["Accepted", esc(longDate(paper.accepted))] as [string, string]] : []),
-    ...(paper.publishedOnline ? [["Published online", esc(longDate(paper.publishedOnline))] as [string, string]] : []),
-    ["DOI", `<a href="${doiUrl}" style="color:${LINK};text-decoration:none">${esc(paper.doi)}</a>`],
-  ];
+  const history = [
+    paper.received && `Received ${longDate(paper.received)}`,
+    paper.accepted && `Accepted ${longDate(paper.accepted)}`,
+    paper.publishedOnline && `Published online ${longDate(paper.publishedOnline)}`,
+  ].filter(Boolean).join(" · ");
+
+  const row = (k: string, v: string) =>
+    `<tr><td style="padding:9px 14px;width:34%;vertical-align:top;border-bottom:1px solid #e5e7eb;font-family:${SANS};font-size:13px;color:#6b7280">${k}</td>` +
+    `<td style="padding:9px 14px;vertical-align:top;border-bottom:1px solid #e5e7eb;font-family:${SANS};font-size:14px;color:#111827">${v}</td></tr>`;
+  const table =
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 22px;border:1px solid #e5e7eb;border-top:3px solid ${BRAND}">` +
+    row("Manuscript reference", esc(ref)) +
+    row("Article title", `<b>${esc(paper.title)}</b>`) +
+    row("Author(s)", esc(paper.authors.join(", "))) +
+    row("Article type", esc(paper.type)) +
+    row("Published in", `<i>${esc(JOURNAL_INFO.title)}</i>, ${esc(issue)}`) +
+    (history ? row("Article history", esc(history)) : "") +
+    row("DOI", `<a href="${doiUrl}" style="color:${LINK};text-decoration:none">${esc(paper.doi)}</a>`) +
+    row("Licence", esc(JOURNAL_INFO.license)) +
+    `</table>`;
+
+  const letterhead =
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px"><tr>` +
+    `<td style="vertical-align:top;font-family:${SANS};font-size:14px;line-height:1.5;color:#111827">${esc(fullName)}${address.map((l) => `<br><span style="color:#4b5563">${esc(l)}</span>`).join("")}</td>` +
+    `<td align="right" style="vertical-align:top;font-family:${SANS};font-size:13px;line-height:1.5;color:#4b5563;white-space:nowrap">${esc(today)}<br>Ref.: ${esc(ref)}</td>` +
+    `</tr></table>`;
+
+  const signoff =
+    `Yours sincerely,<br><br><b>Editorial Office</b><br><i>${esc(JOURNAL_INFO.title)}</i><br>` +
+    `<span style="font-size:13px;color:#4b5563">${esc(JOURNAL_INFO.department)}<br>${esc(JOURNAL_INFO.editorInChiefOffice)}<br>` +
+    `<a href="mailto:${esc(JOURNAL_INFO.contactEmail)}" style="color:${LINK};text-decoration:none">${esc(JOURNAL_INFO.contactEmail)}</a> · ${esc(JOURNAL_INFO.phone)}</span>`;
+
   const text = [
-    `Dear ${author.name},`,
-    `We are pleased to inform you that your article has been accepted for publication in the ${JOURNAL_INFO.title} and is now published online.`,
-    `Title: ${paper.title}\nAuthors: ${paper.authors.join(", ")}\nIssue: Volume ${paper.volume}, Issue ${paper.issue} (${paper.year})${paper.pages ? `, pp. ${paper.pages}` : ""}${paper.accepted ? `\nAccepted: ${longDate(paper.accepted)}` : ""}\nDOI: ${paper.doi}`,
+    `${today}\nRef.: ${ref}`,
+    [fullName, ...address].join("\n"),
+    `Subject: Acceptance and publication of your article`,
+    `Dear ${salutation},`,
+    `On behalf of the Editorial Board, we are pleased to inform you that your manuscript entitled "${paper.title}" has been accepted for publication in the ${JOURNAL_INFO.title} following peer review. The article has now been published online and is openly available on the journal's website.`,
+    `Manuscript reference: ${ref}\nArticle title: ${paper.title}\nAuthor(s): ${paper.authors.join(", ")}\nArticle type: ${paper.type}\nPublished in: ${JOURNAL_INFO.title}, ${issue}${history ? `\nArticle history: ${history}` : ""}\nDOI: ${paper.doi}\nLicence: ${JOURNAL_INFO.license}`,
     `Read your article: ${url}`,
-    `How to cite: ${citation}`,
-    `Thank you for choosing the ${JOURNAL_INFO.title}. We hope you will consider us for your future work.`,
-    `Kind regards,\nEditorial Office, ${JOURNAL_INFO.title}`,
+    `Suggested citation: ${citation}`,
+    `We encourage you to share your article using its DOI link. If you notice any error in the published version, please write to ${JOURNAL_INFO.contactEmail}, quoting the manuscript reference above.`,
+    `Thank you for choosing the ${JOURNAL_INFO.title}. We look forward to receiving your future work.`,
+    `Yours sincerely,\n\nEditorial Office\n${JOURNAL_INFO.title}\n${JOURNAL_INFO.department}\n${JOURNAL_INFO.editorInChiefOffice}\n${JOURNAL_INFO.contactEmail}`,
   ];
+
   return {
     to: author.email,
-    subject: `Accepted and published: "${paper.title}" — ${JOURNAL_INFO.title}`,
+    subject: `Acceptance and publication of your article — ${JOURNAL_INFO.title} (Ref. ${ref})`,
     text: text.join("\n\n"),
-    html: layout(title, [
-      `Dear ${esc(author.name)},`,
-      `We are pleased to inform you that your article has been <b>accepted for publication</b> in the <i>${esc(JOURNAL_INFO.title)}</i> and is now published online.`,
-      details(rows),
-      button(url, "View your article"),
-      `<b>How to cite</b><br><span style="font-size:14px;color:#374151">${esc(citation)}</span>`,
-      `Please share your article with colleagues using its DOI link. Thank you for choosing the <i>${esc(JOURNAL_INFO.title)}</i>; we hope you will consider us for your future work.`,
-    ], `Your article "${paper.title}" is now published online.`),
+    html: layout(
+      "Acceptance and publication of your article",
+      [
+        letterhead,
+        `Dear ${esc(salutation)},`,
+        `On behalf of the Editorial Board, we are pleased to inform you that your manuscript entitled <b>&ldquo;${esc(paper.title)}&rdquo;</b> has been <b>accepted for publication</b> in the <i>${esc(JOURNAL_INFO.title)}</i> following peer review. The article has now been published online and is openly available on the journal&rsquo;s website.`,
+        table,
+        button(url, "View the published article"),
+        `<span style="font-size:13px;color:#6b7280;text-transform:uppercase;letter-spacing:.04em">Suggested citation</span><br><span style="font-size:14px;color:#374151">${esc(citation)}</span>`,
+        `We encourage you to share your article using its DOI link. If you notice any error in the published version, please write to <a href="mailto:${esc(JOURNAL_INFO.contactEmail)}" style="color:${LINK}">${esc(JOURNAL_INFO.contactEmail)}</a>, quoting the manuscript reference above.`,
+        `Thank you for choosing the <i>${esc(JOURNAL_INFO.title)}</i>. We look forward to receiving your future work.`,
+      ],
+      `Your article "${paper.title}" has been accepted and is now published online.`,
+      signoff,
+    ),
   };
 }

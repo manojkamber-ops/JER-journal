@@ -2,7 +2,7 @@
 // public IDs in JOURNAL_INFO.emailjs. Nothing is sent while they are empty. The EmailJS template body is {{{html}}}
 // (the designed email from email.ts); subject, recipient and reply-to are template variables too.
 import { JOURNAL_INFO } from "@/data/journal";
-import { acceptanceEmail, accountCreatedEmail, describeDevice, signInEmail } from "@/lib/email";
+import { acceptanceEmail, accountCreatedEmail, describeDevice, signInEmail, type LetterAuthor, type LetterPaper } from "@/lib/email";
 
 export const emailjsEnabled = () => Boolean(JOURNAL_INFO.emailjs.serviceId && JOURNAL_INFO.emailjs.templateId && JOURNAL_INFO.emailjs.publicKey);
 
@@ -32,8 +32,8 @@ export async function sendAccountEmail(kind: "created" | "signin", user: { name:
 
 /** Sends the acceptance / publication letter to each author with an email address; returns who got it and who didn't. */
 export async function sendAcceptanceEmails(
-  authors: { name: string; email: string }[],
-  paper: Parameters<typeof acceptanceEmail>[1],
+  authors: LetterAuthor[],
+  paper: LetterPaper,
 ) {
   const sent: string[] = [];
   const failed: string[] = [];
@@ -42,7 +42,7 @@ export async function sendAcceptanceEmails(
     const email = a.email.trim();
     if (!email || seen.has(email.toLowerCase())) continue;
     seen.add(email.toLowerCase());
-    (await send(acceptanceEmail({ name: a.name, email }, paper), a.name) ? sent : failed).push(email);
+    (await send(acceptanceEmail({ ...a, email }, paper), a.name) ? sent : failed).push(email);
   }
   return { sent, failed };
 }
