@@ -1,14 +1,13 @@
-// "Account created" and "new sign-in" emails sent from the reader's browser through EmailJS (free plan), using the
-// public IDs in JOURNAL_INFO.emailjs. Nothing is sent while they are empty. The message text is the same as the
-// server-side (Resend) emails in email.ts. The EmailJS template body is {{{html}}} (the designed email below).
+// Emails sent from the browser through EmailJS (free plan, Brevo service, sender no-reply@jer-journal.org), using the
+// public IDs in JOURNAL_INFO.emailjs. Nothing is sent while they are empty. The EmailJS template body is {{{html}}}
+// (the designed email from email.ts); subject, recipient and reply-to are template variables too.
 import { JOURNAL_INFO } from "@/data/journal";
-import { accountCreatedEmail, describeDevice, signInEmail } from "@/lib/email";
+import { acceptanceEmail, accountCreatedEmail, describeDevice, signInEmail } from "@/lib/email";
 
 export const emailjsEnabled = () => Boolean(JOURNAL_INFO.emailjs.serviceId && JOURNAL_INFO.emailjs.templateId && JOURNAL_INFO.emailjs.publicKey);
 
-export async function sendAccountEmail(kind: "created" | "signin", user: { name: string; email: string }) {
+async function send(msg: { to: string; subject: string; text: string; html: string }, toName: string) {
   if (!emailjsEnabled()) return false;
-  const msg = kind === "created" ? accountCreatedEmail(user) : signInEmail(user, { at: new Date(), device: describeDevice(navigator.userAgent) });
   try {
     const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
       method: "POST",
@@ -17,11 +16,33 @@ export async function sendAccountEmail(kind: "created" | "signin", user: { name:
         service_id: JOURNAL_INFO.emailjs.serviceId,
         template_id: JOURNAL_INFO.emailjs.templateId,
         user_id: JOURNAL_INFO.emailjs.publicKey,
-        template_params: { to_email: msg.to, to_name: user.name, subject: msg.subject, message: msg.text, html: msg.html, reply_to: JOURNAL_INFO.contactEmail },
+        template_params: { to_email: msg.to, to_name: toName, subject: msg.subject, message: msg.text, html: msg.html, reply_to: JOURNAL_INFO.contactEmail },
       }),
     });
     return res.ok;
   } catch {
-    return false; // the email is a courtesy notice: never block sign-in
+    return false; // emails are courtesy notices: never block the action that triggered them
   }
+}
+
+export async function sendAccountEmail(kind: "created" | "signin", user: { name: string; email: string }) {
+  const msg = kind === "created" ? accountCreatedEmail(user) : signInEmail(user, { at: new Date(), device: describeDevice(navigator.userAgent) });
+  return send(msg, user.name);
+}
+
+/** Sends the acceptance / publication letter to each author with an email address; returns who got it and who didn't. */
+export async function sendAcceptanceEmails(
+  authors: { name: string; email: string }[],
+  paper: Parameters<typeof acceptanceEmail>[1],
+) {
+  const sent: string[] = [];
+  const failed: string[] = [];
+  const seen = new Set<string>();
+  for (const a of authors) {
+    const email = a.email.trim();
+    if (!email || seen.has(email.toLowerCase())) continue;
+    seen.add(email.toLowerCase());
+    (await send(acceptanceEmail({ name: a.name, email }, paper), a.name) ? sent : failed).push(email);
+  }
+  return { sent, failed };
 }

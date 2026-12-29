@@ -134,3 +134,49 @@ export function signInEmail(user: { name: string; email: string }, info: { at: D
     ], "A new sign-in to your account was detected."),
   };
 }
+
+const longDate = (iso: string) =>
+  iso ? new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }) : "";
+
+/** Letter to an author when their paper is published from the admin portal (acceptance + publication notice). */
+export function acceptanceEmail(
+  author: { name: string; email: string },
+  paper: { id: string; title: string; type: string; authors: string[]; volume: number; issue: number; year: number; pages: string; doi: string; received: string; accepted: string; publishedOnline: string },
+) {
+  const url = `${SITE}/#/article/${paper.id}`;
+  const doiUrl = `https://doi.org/${paper.doi}`;
+  const citation = `${paper.authors.join(", ")} (${paper.year}). ${paper.title}. ${JOURNAL_INFO.title}, ${paper.volume}(${paper.issue})${paper.pages ? `, ${paper.pages}` : ""}. https://doi.org/${paper.doi}`;
+  const title = "Your article has been accepted and published";
+  const rows: [string, string][] = [
+    ["Article title", `<b>${esc(paper.title)}</b>`],
+    ["Authors", esc(paper.authors.join(", "))],
+    ["Article type", esc(paper.type)],
+    ["Issue", `Volume ${paper.volume}, Issue ${paper.issue} (${paper.year})${paper.pages ? `, pp. ${esc(paper.pages)}` : ""}`],
+    ...(paper.received ? [["Received", esc(longDate(paper.received))] as [string, string]] : []),
+    ...(paper.accepted ? [["Accepted", esc(longDate(paper.accepted))] as [string, string]] : []),
+    ...(paper.publishedOnline ? [["Published online", esc(longDate(paper.publishedOnline))] as [string, string]] : []),
+    ["DOI", `<a href="${doiUrl}" style="color:${LINK};text-decoration:none">${esc(paper.doi)}</a>`],
+  ];
+  const text = [
+    `Dear ${author.name},`,
+    `We are pleased to inform you that your article has been accepted for publication in the ${JOURNAL_INFO.title} and is now published online.`,
+    `Title: ${paper.title}\nAuthors: ${paper.authors.join(", ")}\nIssue: Volume ${paper.volume}, Issue ${paper.issue} (${paper.year})${paper.pages ? `, pp. ${paper.pages}` : ""}${paper.accepted ? `\nAccepted: ${longDate(paper.accepted)}` : ""}\nDOI: ${paper.doi}`,
+    `Read your article: ${url}`,
+    `How to cite: ${citation}`,
+    `Thank you for choosing the ${JOURNAL_INFO.title}. We hope you will consider us for your future work.`,
+    `Kind regards,\nEditorial Office, ${JOURNAL_INFO.title}`,
+  ];
+  return {
+    to: author.email,
+    subject: `Accepted and published: "${paper.title}" — ${JOURNAL_INFO.title}`,
+    text: text.join("\n\n"),
+    html: layout(title, [
+      `Dear ${esc(author.name)},`,
+      `We are pleased to inform you that your article has been <b>accepted for publication</b> in the <i>${esc(JOURNAL_INFO.title)}</i> and is now published online.`,
+      details(rows),
+      button(url, "View your article"),
+      `<b>How to cite</b><br><span style="font-size:14px;color:#374151">${esc(citation)}</span>`,
+      `Please share your article with colleagues using its DOI link. Thank you for choosing the <i>${esc(JOURNAL_INFO.title)}</i>; we hope you will consider us for your future work.`,
+    ], `Your article "${paper.title}" is now published online.`),
+  };
+}

@@ -19,6 +19,7 @@ import {
   type PortalAuthor,
   type PortalForm,
 } from "@/lib/portal-form";
+import { emailjsEnabled, sendAcceptanceEmails } from "@/lib/emailjs";
 
 // Admin portal (#/admin): editors add, edit, publish and remove papers. Papers are stored in the site's database and
 // appear on the website (in their volume and issue) as soon as they are published.
@@ -26,6 +27,33 @@ import {
 type Me = { signedIn: boolean; email: string | null; admin: boolean; configured: boolean };
 type Row = { id: string; status: string; form: PortalForm; pdfName: string | null; pdfSize: number | null; updatedAt: string };
 type Editing = { form: PortalForm; previousId?: string; status: string; pdfName?: string | null };
+
+/** Emails the acceptance / publication letter to the paper's authors; returns a line for the notice. */
+async function notifyAuthors(form: PortalForm, id: string): Promise<ReactNode> {
+  if (!emailjsEnabled()) return null;
+  const withEmail = form.authors.filter((a) => a.email.trim());
+  if (!withEmail.length) return <> No acceptance letter was sent: no author has an email address.</>;
+  const { sent, failed } = await sendAcceptanceEmails(withEmail, {
+    id,
+    title: form.title,
+    type: form.type,
+    authors: form.authors.map((a) => a.name).filter(Boolean),
+    volume: form.volume,
+    issue: form.issue,
+    year: volumeYear(form.volume),
+    pages: form.pages,
+    doi: form.doi.trim() || defaultDoi(form),
+    received: form.received,
+    accepted: form.accepted,
+    publishedOnline: form.publishedOnline,
+  });
+  return (
+    <>
+      {sent.length > 0 && <> Acceptance letter emailed to {sent.join(", ")}.</>}
+      {failed.length > 0 && <> The letter could not be sent to {failed.join(", ")}.</>}
+    </>
+  );
+}
 
 const TYPES: PortalForm["type"][] = ["Research Article", "Review Article", "Short Communication"];
 
@@ -137,6 +165,8 @@ export function AdminPage() {
         fd.append("file", file);
         await api(`/api/admin/papers/pdf?id=${encodeURIComponent(res.id)}`, { method: "POST", body: fd });
       }
+      const firstPublish = res.status === "published" && editing.status !== "published";
+      const mailed = firstPublish ? await notifyAuthors(editing.form, res.id) : null;
       await loadList();
       setEditing(null);
       setFile(null);
@@ -144,7 +174,7 @@ export function AdminPage() {
         res.status === "published" ? (
           <>
             <strong>{res.id}</strong> is published. It appears on the website within about a minute (reload the page):{" "}
-            <a className="underline" href={`#/article/${res.id}`}>open the article</a>.
+            <a className="underline" href={`#/article/${res.id}`}>open the article</a>.{mailed}
           </>
         ) : (
           <>
@@ -164,8 +194,9 @@ export function AdminPage() {
     setError("");
     try {
       await api("/api/admin/papers", { method: "POST", body: JSON.stringify({ form: r.form, status, previousId: r.id }) });
+      const mailed = status === "published" && r.status !== "published" ? await notifyAuthors(r.form, r.id) : null;
       await loadList();
-      setNotice(<><strong>{r.id}</strong> {status === "published" ? "is published (visible within about a minute)." : "is now a draft and hidden from the website."}</>);
+      setNotice(<><strong>{r.id}</strong> {status === "published" ? "is published (visible within about a minute)." : "is now a draft and hidden from the website."}{mailed}</>);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -450,6 +481,9 @@ export function AdminPage() {
               Cancel
             </Button>
             {problems.length > 0 && <span className="font-sans text-xs text-gray-500">To publish: {problems[0]}</span>}
+            {problems.length === 0 && editing.status !== "published" && emailjsEnabled() && (
+              <span className="font-sans text-xs text-gray-500">Publishing emails an acceptance letter to every author with an email address.</span>
+            )}
           </div>
         </div>
       </div>,
