@@ -111,7 +111,10 @@ Key files:
    last check. Until it is, submissions, contact messages and requests are stored only in the Neon database
    (Vercel → Storage → `jer-journal-db` → Data editor). Create it in sanity.io/manage → project → API → Tokens, add
    it in Vercel → Settings → Environment Variables, then redeploy. Only the owner should handle the token.
-2. **Mailbox.** Make sure `editorial@jer-journal.org` exists (or forwards) in GoDaddy Email & Office.
+2. **Account emails.** Sign-up sends "Your account has been created" and every sign-in sends "New sign-in to
+   your account" (`src/lib/email.ts`), once `RESEND_API_KEY` and `EMAIL_FROM` are set in Vercel (Resend account,
+   with jer-journal.org verified through DNS records at GoDaddy). Until then no email is sent.
+3. **Mailbox.** Make sure `editorial@jer-journal.org` exists (or forwards) in GoDaddy Email & Office.
 3. **APC payment.** Create a Razorpay or Stripe payment link in the organisation's own account and set
    `NEXT_PUBLIC_APC_PAYMENT_URL` in Vercel (or put the link in `JOURNAL_INFO.apcPaymentUrl`).
 4. **Test entries to delete** in the database: submission `JER-2026-5828` ("TEST SUBMISSION – please delete").
