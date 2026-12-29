@@ -115,8 +115,9 @@ Key files:
 2. **Emails — LIVE (29 Dec 2026).** Sent from **Journal of Economic Research &lt;no-reply@jer-journal.org&gt;**,
    replies to editorial@jer-journal.org, in a publisher-style design (`src/lib/email.ts`):
    - "Your account has been created" (sign-up) and "New sign-in to your account" (every sign-in), to the user;
-   - a formal **acceptance and publication letter** to every author with an email address, the first time a paper is
-     published from the admin portal (`notifyAuthors` in `admin-page.tsx`). Signed by the Editorial Office.
+   - a formal **acceptance and publication letter** to every author with an email address. After a paper is first
+     published in the admin portal, a preview opens; nothing is sent until the editor clicks **Send acceptance mail**.
+     Published papers also have an **Acceptance mail** button (preview, then send). Signed by the Editorial Office.
 
    How it is wired: browser → **EmailJS** (free plan, 200 emails/month; account of manojkamber@gmail.com) → service
    **JER Brevo** (`service_f4fvbow`) → **Brevo** SMTP (key "JER Journal Acceptance") → recipient. Template
