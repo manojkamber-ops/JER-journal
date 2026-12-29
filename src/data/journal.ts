@@ -34,6 +34,12 @@ export const JOURNAL_INFO = {
    * put the link here. Until it is set, the Pay APC page asks authors to contact the editorial office for an invoice.
    */
   apcPaymentUrl: process.env.NEXT_PUBLIC_APC_PAYMENT_URL ?? "",
+  /**
+   * EmailJS (emailjs.com, free plan) for the "account created" / "new sign-in" emails, sent from the reader's browser.
+   * These three IDs are public by design (no secret). The template's "To Email" must be {{to_email}}, its subject
+   * {{subject}} and its content {{message}}. Leave empty to send no emails this way.
+   */
+  emailjs: { serviceId: "", templateId: "", publicKey: "" },
   language: "English",
 };
 

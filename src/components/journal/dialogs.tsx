@@ -1,5 +1,6 @@
 "use client";
 
+import { sendAccountEmail } from "@/lib/emailjs";
 import { useState } from "react";
 import type { Article } from "@/data/journal";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -97,10 +98,11 @@ function AuthForm({ mode, onModeChange, onDone }: { mode: AuthMode; onModeChange
     setBusy(true);
     setError(null);
     try {
-      const { user } = await api<{ user: { name: string } }>(
+      const { user } = await api<{ user: { name: string; email: string } }>(
         mode === "signin" ? "/api/auth/login" : "/api/auth/register",
         { method: "POST", body: JSON.stringify(body) }
       );
+      void sendAccountEmail(mode === "signin" ? "signin" : "created", user);
       onDone();
       toast({
         title: mode === "signin" ? `Welcome back, ${user.name}` : "Account created",
