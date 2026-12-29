@@ -60,9 +60,10 @@ function layout(title: string, blocks: string[], preheader = "", signoff?: strin
 <tr><td style="height:4px;background:${BRAND};font-size:0;line-height:0">&nbsp;</td></tr>
 <tr><td style="padding:22px 32px 18px;border-bottom:1px solid #e5e7eb">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-  <td style="font-family:Georgia,'Times New Roman',serif;font-size:21px;line-height:1.2;color:${BRAND}"><a href="${SITE}" style="color:${BRAND};text-decoration:none">${esc(JOURNAL_INFO.title)}</a>
+  <td width="64" style="width:64px;padding-right:14px;vertical-align:middle"><a href="${SITE}"><img src="${SITE}/email-logo.png" width="56" height="56" alt="JER" style="display:block;width:56px;height:56px;border:0;border-radius:6px"></a></td>
+  <td style="vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-size:21px;line-height:1.2;color:${BRAND}"><a href="${SITE}" style="color:${BRAND};text-decoration:none">${esc(JOURNAL_INFO.title)}</a>
     <div style="font-family:${SANS};font-size:12px;color:#6b7280;margin-top:4px">${esc(JOURNAL_INFO.publisher)}</div></td>
-  <td align="right" style="font-family:${SANS};font-size:11px;color:#6b7280;white-space:nowrap;vertical-align:top">ISSN ${JOURNAL_INFO.issnPrint}<br>eISSN ${JOURNAL_INFO.issnOnline}</td>
+  <td align="right" style="font-family:${SANS};font-size:11px;color:#6b7280;white-space:nowrap;vertical-align:middle">ISSN ${JOURNAL_INFO.issnPrint}<br>eISSN ${JOURNAL_INFO.issnOnline}</td>
   </tr></table></td></tr>
 <tr><td style="padding:30px 32px 10px;font-family:${SANS};font-size:15px;line-height:1.6;color:#1f2937">
 <h1 style="margin:0 0 20px;font-family:${SANS};font-size:24px;line-height:1.3;font-weight:600;color:#111827">${esc(title)}</h1>
