@@ -1,6 +1,6 @@
 # Journal of Economic Research (JER) website — handoff
 
-State as of **29 December 2026**, latest updates included (admin portal, account emails). This file sits alongside the website's full source.
+State as of **29 December 2026**, latest updates included (admin portal, account and acceptance emails). This file sits alongside the website's full source.
 
 ---
 
@@ -112,13 +112,23 @@ Key files:
    last check. Until it is, submissions, contact messages and requests are stored only in the Neon database
    (Vercel → Storage → `jer-journal-db` → Data editor). Create it in sanity.io/manage → project → API → Tokens, add
    it in Vercel → Settings → Environment Variables, then redeploy. Only the owner should handle the token.
-2. **Account emails** ("Your account has been created" on sign-up, "New sign-in to your account" on every sign-in,
-   sent to each user's own address). Two routes are in the code; either one switches them on:
-   - **EmailJS** (free, sent from the browser): put the public Service ID, Template ID and Public key in
-     `JOURNAL_INFO.emailjs` (`src/data/journal.ts`; code in `src/lib/emailjs.ts`). Empty at the last check.
-   - **Resend** (server): `RESEND_API_KEY` and `EMAIL_FROM` in Vercel (`src/lib/email.ts`), with jer-journal.org
-     verified in Resend through DNS records at GoDaddy. Needs the okay-g Vercel login (see §2).
-   Admins can check `emailConfigured` (Resend) at `/api/admin/me` while signed in.
+2. **Emails — LIVE (29 Dec 2026).** Sent from **Journal of Economic Research &lt;no-reply@jer-journal.org&gt;**,
+   replies to editorial@jer-journal.org, in a publisher-style design (`src/lib/email.ts`):
+   - "Your account has been created" (sign-up) and "New sign-in to your account" (every sign-in), to the user;
+   - a formal **acceptance and publication letter** to every author with an email address, the first time a paper is
+     published from the admin portal (`notifyAuthors` in `admin-page.tsx`). Signed by the Editorial Office.
+
+   How it is wired: browser → **EmailJS** (free plan, 200 emails/month; account of manojkamber@gmail.com) → service
+   **JER Brevo** (`service_f4fvbow`) → **Brevo** SMTP (key "JER Journal Acceptance") → recipient. Template
+   `template_zva8chc` ("JER account emails"): To `{{to_email}}`, Subject `{{subject}}`, Reply-To `{{reply_to}}`,
+   body `{{{html}}}`. Public IDs are in `JOURNAL_INFO.emailjs` (`src/data/journal.ts`); code in `src/lib/emailjs.ts`.
+   - Brevo: domain **jer-journal.org authenticated** (GoDaddy DNS: TXT `@` brevo-code, CNAMEs `brevo1._domainkey`,
+     `brevo2._domainkey`); sender no-reply@jer-journal.org added. Brevo → Security → Authorized IPs: **IP blocking
+     for SMTP keys is OFF** (EmailJS sends from changing IPs; turning it on stops all emails).
+   - The SMTP key in use was pasted into a chat session once; for safety generate a new one in Brevo, put it in
+     EmailJS (Email Services → JER Brevo → Edit) and delete the old key.
+   - EmailJS "allowed domains" needs a paid plan, so it is not set. Sent emails: EmailJS → Email History.
+   - Alternative route still in the code: **Resend** (server) with `RESEND_API_KEY` and `EMAIL_FROM` in Vercel.
 3. **Mailbox.** Make sure `editorial@jer-journal.org` exists (or forwards) in GoDaddy Email & Office.
 4. **APC payment.** Create a Razorpay or Stripe payment link in the organisation's own account and set
    `NEXT_PUBLIC_APC_PAYMENT_URL` in Vercel (or put the link in `JOURNAL_INFO.apcPaymentUrl`).
