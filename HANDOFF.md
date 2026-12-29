@@ -1,6 +1,6 @@
 # Journal of Economic Research (JER) website — handoff
 
-State as of **29 December 2026**. This file sits alongside the website's full source.
+State as of **29 December 2026**, latest updates included (admin portal, account emails). This file sits alongside the website's full source.
 
 ---
 
@@ -26,10 +26,11 @@ No passwords, tokens or keys are in this file or in the zip.
 | Service | Account / ID | Notes |
 |---|---|---|
 | GitHub | `manojkamber-ops` / repo `JER-journal` | Every push to `main` deploys to Vercel. |
-| Vercel | team `okay-g`, project `jerjournal` | Hobby plan. Build command: `node scripts/vercel-build.mjs` (from `vercel.json`). |
+| Vercel | team `okay-g` (owner user `manojkamber-8591`), project `jerjournal` | Hobby plan. Build command: `node scripts/vercel-build.mjs` (from `vercel.json`). **The login for this team is not known**: the Vercel accounts signed in with manojkamber@gmail.com, prmanojkamber-7371 and manojkamber-8730 (also the Vercel CLI on the Mac) cannot see it. Environment variables can only be changed from the owning login. |
 | Domain / DNS | `jer-journal.org` at **GoDaddy** | A `@` → `216.198.79.1`; CNAME `www` → `da1288f7a2fe77b3.vercel-dns-017.com`. Email (MX) is GoDaddy (`mailstore1.secureserver.net`). |
 | Database | **Neon Postgres** `jer-journal-db` (Vercel → Storage), region Washington D.C. (iad1), Free plan | Connected to `jerjournal`; Vercel sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED` itself. Another team database, `journal4-db`, belongs to a different project — do **not** connect it. |
 | Sanity | project **`imuzzo9u`** "Journal of Economic Research", organisation `ozV3b3d53` ("Manoj Kamber") | Datasets: `production` (public, papers, read live by the site) and `forms` (private, form entries). Studio appId `yo7yrxjylfgoh64kuyng8cq2`, host `jer-journal`. Project owner: **prmanojkamber@gmail.com**. The GitHub login `manojkamber-ops` and the Google account manojkamber@gmail.com are **not** members of this Sanity project. |
+| Admin portal | admin account **manojkamber@gmail.com** (registered on the site) | Set as `DEFAULT_ADMIN_EMAILS` in `src/lib/admin.ts`; a Vercel variable `ADMIN_EMAILS` (comma-separated) overrides it. |
 | KCI (reference only) | journal ID `000620` | The real journal's record on kci.go.kr (see §5, item 7). |
 | DOI prefix | `10.17256` (Crossref member 6837, Hanyang Economic Research Institute) | DOIs used on the site are **not registered** with Crossref. |
 
@@ -89,8 +90,8 @@ Key files:
 - **Search engines:** the whole site is deliberately **hidden** (`robots.txt` `Disallow: /`, meta `noindex, nofollow`).
 
 ### Adding papers
-- **Admin portal** (https://www.jer-journal.org/#/admin): sign in with an editor account (email listed in the Vercel
-  environment variable `ADMIN_EMAILS`, comma-separated) → **Add a paper**: volume, issue, article number, title, type,
+- **Admin portal** (https://www.jer-journal.org/#/admin, or **My Account → Admin portal — add papers**): sign in with an
+  admin account (see §2) → **Add a paper**: volume, issue, article number, title, type,
   DOI (optional; blank = `10.17256/JER.<year>.<vol>.<issue>.<NNN>`), authors (title, role, email, affiliation),
   abstract, keywords, JEL, pages, dates, full text (plain text, numbered headings), references (one per line),
   optional PDF (< 4 MB) → **Publish**. Stored in the Neon table `PortalPaper`; published ones are merged with the
@@ -111,37 +112,43 @@ Key files:
    last check. Until it is, submissions, contact messages and requests are stored only in the Neon database
    (Vercel → Storage → `jer-journal-db` → Data editor). Create it in sanity.io/manage → project → API → Tokens, add
    it in Vercel → Settings → Environment Variables, then redeploy. Only the owner should handle the token.
-2. **Account emails.** Sign-up sends "Your account has been created" and every sign-in sends "New sign-in to
-   your account" (`src/lib/email.ts`), once `RESEND_API_KEY` and `EMAIL_FROM` are set in Vercel (Resend account,
-   with jer-journal.org verified through DNS records at GoDaddy). Until then no email is sent.
+2. **Account emails** ("Your account has been created" on sign-up, "New sign-in to your account" on every sign-in,
+   sent to each user's own address). Two routes are in the code; either one switches them on:
+   - **EmailJS** (free, sent from the browser): put the public Service ID, Template ID and Public key in
+     `JOURNAL_INFO.emailjs` (`src/data/journal.ts`; code in `src/lib/emailjs.ts`). Empty at the last check.
+   - **Resend** (server): `RESEND_API_KEY` and `EMAIL_FROM` in Vercel (`src/lib/email.ts`), with jer-journal.org
+     verified in Resend through DNS records at GoDaddy. Needs the okay-g Vercel login (see §2).
+   Admins can check `emailConfigured` (Resend) at `/api/admin/me` while signed in.
 3. **Mailbox.** Make sure `editorial@jer-journal.org` exists (or forwards) in GoDaddy Email & Office.
-3. **APC payment.** Create a Razorpay or Stripe payment link in the organisation's own account and set
+4. **APC payment.** Create a Razorpay or Stripe payment link in the organisation's own account and set
    `NEXT_PUBLIC_APC_PAYMENT_URL` in Vercel (or put the link in `JOURNAL_INFO.apcPaymentUrl`).
-4. **Test entries to delete** in the database: submission `JER-2026-5828` ("TEST SUBMISSION – please delete").
-5. **Pending papers.**
+5. **Test entries to delete** in the database: submission `JER-2026-5828` ("TEST SUBMISSION – please delete").
+6. **Pending papers.**
    - "Economic Analysis of Investment Distribution and Government Initiatives in the Gujarat Startup Ecosystem"
      (Pareek & Mehta) was **not** added: its title, authors and abstract closely match an article already published
      on jier.org (Vol 6 Issue 2, 2026). Add it only with the authors' written confirmation that it is a different,
      unpublished paper. Paper 2026-v31-i1-20 should be checked against the same jier.org article.
    - Five PDFs by "Z. Ai" (`IEEE_Research_Papers/Paper1–5`) were not added: placeholder author
      (`z.ai@imr.example.org`), template header, impossible dates.
-6. **Content still to verify or replace before the site goes public:** editorial board (names, @hanyang.ac.kr
+7. **Content still to verify or replace before the site goes public:** editorial board (names, @hanyang.ac.kr
    emails, phone numbers), the "Call for Papers" news item, review statistics (acceptance rate, days to decision),
    publication frequency ("quarterly"), "KCI-listed" (KCI shows coverage to 2021) and parts of the timeline.
-7. **Conflict with the real journal.** KCI lists the real JER's own Volume 31, Issues 1 and 2 (2026) with different
+8. **Conflict with the real journal.** KCI lists the real JER's own Volume 31, Issues 1 and 2 (2026) with different
    papers, and shows 2 issues/year (2002–2008) and 3 issues/year (2009–). The site's Vol. 31 No. 1 and archive
    pattern differ from that record. Resolve with the journal's publisher before making the site public.
-8. **DOIs** (`10.17256/JER.…`) must be registered with Crossref by the Hanyang Economic Research Institute before
+9. **DOIs** (`10.17256/JER.…`) must be registered with Crossref by the Hanyang Economic Research Institute before
    `doi.org` links work. Until then the site resolves them itself at `#/doi/<DOI>`.
-9. **SEO / AI visibility** (planned, not built): real page URLs instead of `#/` routes, Google Scholar `citation_*`
+10. **SEO / AI visibility** (planned, not built): real page URLs instead of `#/` routes, Google Scholar `citation_*`
    tags, schema.org structured data, `sitemap.xml`, canonical/OG tags, `llms.txt`. Switch indexing on only after
    items 6–8 are resolved.
-10. **Optional:** add JER's real past papers (KCI records for Volumes 7–30, about 294 papers) as locked entries —
+11. **Optional:** add JER's real past papers (KCI records for Volumes 7–30, about 294 papers) as locked entries —
     collected once in this session but deliberately not added at the owner's request.
 
 ---
 
 ## 6. Working on it
+
+Local copy on the Mac: `~/Documents/JER-journal` (the old folder in Downloads no longer exists).
 
 ```bash
 git clone https://github.com/manojkamber-ops/JER-journal.git
@@ -158,19 +165,31 @@ cd studio && npx sanity deploy           # publish Studio changes (needs the San
 
 ---
 
-## 7. Starting prompt for a new Claude session
+## 7. Starting prompt for a new Claude session (any Claude account)
 
-Open this folder in Claude Code (or clone the repo) and paste:
+Paste this into Claude Code — in any account, on any computer. It fetches everything from GitHub:
 
 ```text
-You are continuing work on the Journal of Economic Research (JER) website. Read HANDOFF.md in this folder first:
-it describes the project, accounts and IDs, current content (Vol. 31 No. 1, October 2026), how papers are added
-through Sanity, and the open items. Also read AGENTS.md (Next.js 16 differs from older versions).
+You are continuing work on the Journal of Economic Research (JER) website, https://www.jer-journal.org.
 
-Rules: publish only genuine papers with their real authors; never invent papers, authors, data or statistics;
-keep the site hidden from search engines until the items in HANDOFF.md §5 (6–8) are resolved; ask before deleting
-content or changing accounts; never handle or print secret keys. After each change run `npx tsc --noEmit` and
-`npx next build`, push to main (Vercel deploys), and check https://www.jer-journal.org.
+1. Get the code from GitHub:
+   - If ~/Documents/JER-journal exists: cd into it and run `git pull`.
+   - Otherwise: `git clone https://github.com/manojkamber-ops/JER-journal.git` (into ~/Documents) and cd into it.
+   Then run `npm install`.
+2. Read HANDOFF.md (project, accounts and IDs, current content, admin portal, open items) and AGENTS.md
+   (this Next.js 16 differs from older versions; read node_modules/next/dist/docs before changing Next.js code).
+3. Check `git log --oneline -10` for the latest work.
 
-Start by running `git pull` and `npm install`, then tell me you're ready.
+Rules: publish only genuine papers with their real authors; never invent papers, authors, data, DOIs or statistics;
+keep the site hidden from search engines until HANDOFF.md §5 items on content, the real journal's record and DOIs
+are resolved; ask before deleting content or changing accounts; never handle, print or commit secret keys or
+passwords. Papers can be added through the admin portal (#/admin), Sanity Studio, or by converting the authors'
+DOCX/PDF as described in HANDOFF.md §4. After each code change run `npx tsc --noEmit` and `npx next build`, push to
+main (Vercel deploys automatically), then check https://www.jer-journal.org.
+
+When ready, tell me the latest commit and the number of papers in the current issue.
 ```
+
+Logins this work may need (each is the owner's, entered by the owner): GitHub `manojkamber-ops` (push access),
+Sanity `prmanojkamber@gmail.com` (Studio deploy, imports), Vercel team `okay-g` (environment variables),
+GoDaddy (DNS and mailboxes).
