@@ -56,7 +56,7 @@ const letterRecipients = (form: PortalForm) => {
   });
 };
 
-type Preview = { id: string; form: PortalForm; who: number };
+type Preview = { id: string; form: PortalForm; who: number; sendable: boolean };
 
 const TYPES: PortalForm["type"][] = ["Research Article", "Review Article", "Short Communication"];
 
@@ -85,7 +85,7 @@ export function AdminPage() {
   const [sending, setSending] = useState(false);
   const [sentTo, setSentTo] = useState<Record<string, string[]>>({});
 
-  const openPreview = (id: string, form: PortalForm) => setPreview({ id, form, who: 0 });
+  const openPreview = (id: string, form: PortalForm, sendable = true) => setPreview({ id, form, who: 0, sendable });
 
   async function sendLetter() {
     if (!preview) return;
@@ -258,6 +258,62 @@ export function AdminPage() {
       <section className="container mx-auto px-4 py-8">{body}</section>
     </div>
   );
+
+  const previewModal = preview && (() => {
+        const to = letterRecipients(preview.form);
+        const first = preview.form.authors[0];
+        const who = to[Math.min(preview.who, to.length - 1)] ?? { ...(first ?? {}), name: first?.name || "Author name", email: "" };
+        const msg = who ? acceptanceEmail(who, letterPaper(preview.form, preview.id)) : null;
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Acceptance mail preview">
+            <div className="flex max-h-[92vh] w-full max-w-3xl flex-col rounded-md bg-white shadow-xl">
+              <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+                <div className="font-sans">
+                  <div className="text-xs uppercase tracking-widest text-accent">Acceptance mail — preview</div>
+                  <div className="mt-1 text-sm text-gray-700">
+                    <b>From:</b> Journal of Economic Research &lt;no-reply@jer-journal.org&gt;
+                  </div>
+                  <div className="text-sm text-gray-700">
+                    <b>To:</b> {to.length ? to.map((a) => `${a.name} <${a.email.trim()}>`).join(", ") : "(no author email address yet)"}
+                  </div>
+                  {msg && <div className="text-sm text-gray-700"><b>Subject:</b> {msg.subject}</div>}
+                </div>
+                <button aria-label="Close" className="text-gray-500 hover:text-gray-800" disabled={sending} onClick={() => setPreview(null)}>
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              {to.length > 1 && (
+                <div className="flex flex-wrap items-center gap-2 border-b border-border px-5 py-2 font-sans text-xs text-gray-600">
+                  Each author gets a personal copy. Showing the copy for:
+                  {to.map((a, i) => (
+                    <button
+                      key={a.email}
+                      className={`rounded-sm px-2 py-0.5 ${i === preview.who ? "bg-primary text-primary-foreground" : "bg-gray-100"}`}
+                      onClick={() => setPreview({ ...preview, who: i })}
+                    >
+                      {a.name || a.email}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <iframe title="Acceptance mail" className="min-h-[50vh] w-full flex-1 bg-[#eceff1]" sandbox="" srcDoc={msg?.html ?? ""} />
+              <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border px-5 py-3">
+                <Button variant="ghost" disabled={sending} onClick={() => setPreview(null)}>
+                  {preview.sendable ? "Not now" : "Close"}
+                </Button>
+                {preview.sendable ? (
+                  <Button disabled={sending || !to.length} onClick={sendLetter}>
+                    {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                    Send acceptance mail{to.length > 1 ? ` to ${to.length} authors` : ""}
+                  </Button>
+                ) : (
+                  <span className="font-sans text-xs text-gray-500">Preview only. You can send it after the paper is published.</span>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+  })();
 
   if (!ready || !me) return shell(<p className="font-sans text-sm text-gray-500 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</p>);
   if (!me.signedIn)
@@ -497,6 +553,9 @@ export function AdminPage() {
             <Button disabled={busy} variant="outline" onClick={() => save("draft")}>
               Save as draft
             </Button>
+            <Button variant="outline" onClick={() => openPreview(articleId(editing.form), editing.form, editing.status === "published")}>
+              <Mail className="w-4 h-4 mr-2" /> Preview acceptance mail
+            </Button>
             <Button disabled={busy} variant="ghost" onClick={() => setEditing(null)}>
               Cancel
             </Button>
@@ -506,6 +565,7 @@ export function AdminPage() {
             )}
           </div>
         </div>
+        {previewModal}
       </div>,
     );
   }
@@ -601,56 +661,7 @@ export function AdminPage() {
           </table>
         </div>
       )}
-      {preview && (() => {
-        const to = letterRecipients(preview.form);
-        const who = to[Math.min(preview.who, to.length - 1)];
-        const msg = who ? acceptanceEmail(who, letterPaper(preview.form, preview.id)) : null;
-        return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Acceptance mail preview">
-            <div className="flex max-h-[92vh] w-full max-w-3xl flex-col rounded-md bg-white shadow-xl">
-              <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
-                <div className="font-sans">
-                  <div className="text-xs uppercase tracking-widest text-accent">Acceptance mail — preview</div>
-                  <div className="mt-1 text-sm text-gray-700">
-                    <b>From:</b> Journal of Economic Research &lt;no-reply@jer-journal.org&gt;
-                  </div>
-                  <div className="text-sm text-gray-700">
-                    <b>To:</b> {to.map((a) => `${a.name} <${a.email.trim()}>`).join(", ")}
-                  </div>
-                  {msg && <div className="text-sm text-gray-700"><b>Subject:</b> {msg.subject}</div>}
-                </div>
-                <button aria-label="Close" className="text-gray-500 hover:text-gray-800" disabled={sending} onClick={() => setPreview(null)}>
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-              {to.length > 1 && (
-                <div className="flex flex-wrap items-center gap-2 border-b border-border px-5 py-2 font-sans text-xs text-gray-600">
-                  Each author gets a personal copy. Showing the copy for:
-                  {to.map((a, i) => (
-                    <button
-                      key={a.email}
-                      className={`rounded-sm px-2 py-0.5 ${i === preview.who ? "bg-primary text-primary-foreground" : "bg-gray-100"}`}
-                      onClick={() => setPreview({ ...preview, who: i })}
-                    >
-                      {a.name || a.email}
-                    </button>
-                  ))}
-                </div>
-              )}
-              <iframe title="Acceptance mail" className="min-h-[50vh] w-full flex-1 bg-[#eceff1]" sandbox="" srcDoc={msg?.html ?? ""} />
-              <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border px-5 py-3">
-                <Button variant="ghost" disabled={sending} onClick={() => setPreview(null)}>
-                  Not now
-                </Button>
-                <Button disabled={sending || !to.length} onClick={sendLetter}>
-                  {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-                  Send acceptance mail{to.length > 1 ? ` to ${to.length} authors` : ""}
-                </Button>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      {previewModal}
       <p className="mt-4 font-sans text-xs text-gray-500">
         Published papers appear on the website within about a minute (reload the page). Papers from Sanity Studio are not listed here.
       </p>
