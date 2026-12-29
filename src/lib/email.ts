@@ -30,18 +30,49 @@ export async function sendEmail(msg: { to: string; subject: string; text: string
   }
 }
 
-/** Simple branded HTML around plain paragraphs (each already escaped or trusted). */
-function layout(title: string, paragraphs: string[]) {
-  return `<!DOCTYPE html><html><body style="margin:0;background:#f5f3ef;font-family:Georgia,'Times New Roman',serif;color:#1d1d1f">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e3ded6">
-<tr><td style="background:#823130;color:#ffffff;padding:18px 24px;font-size:20px;font-weight:bold">${esc(JOURNAL_INFO.title)}</td></tr>
-<tr><td style="padding:24px;font-size:15px;line-height:1.55">
-<h1 style="font-size:19px;margin:0 0 14px;color:#0c2a4d">${esc(title)}</h1>
-${paragraphs.map((p) => `<p style="margin:0 0 12px">${p}</p>`).join("\n")}
+const SANS = "-apple-system,'Segoe UI',Helvetica,Arial,sans-serif";
+const LINK = "#0b5394";
+const BRAND = "#823130";
+
+/** A button-style link for the email body. */
+const button = (href: string, label: string) =>
+  `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 22px"><tr><td style="background:${LINK};border-radius:2px">` +
+  `<a href="${href}" style="display:inline-block;padding:11px 22px;font-family:${SANS};font-size:15px;font-weight:600;color:#ffffff;text-decoration:none">${label}</a></td></tr></table>`;
+
+/** A grey "details" panel of label / value rows (values already escaped). */
+const details = (rows: [string, string][]) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 22px;background:#f3f4f6;border-left:3px solid ${BRAND}">` +
+  rows.map(([k, v]) => `<tr><td style="padding:9px 16px 0;font-family:${SANS};font-size:12px;color:#6b7280;text-transform:uppercase;letter-spacing:.04em">${k}</td></tr>` +
+    `<tr><td style="padding:2px 16px 9px;font-family:${SANS};font-size:15px;color:#111827">${v}</td></tr>`).join("") +
+  `</table>`;
+
+/**
+ * Publisher-style transactional email (clean white page, journal masthead, grey legal footer).
+ * Blocks are raw HTML (escaped by the caller); plain strings become paragraphs.
+ */
+function layout(title: string, blocks: string[], preheader = "") {
+  const p = (b: string) => (b.startsWith("<table") ? b : `<p style="margin:0 0 16px">${b}</p>`);
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
+<body style="margin:0;padding:0;background:#eceff1">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eceff1"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff">
+<tr><td style="height:4px;background:${BRAND};font-size:0;line-height:0">&nbsp;</td></tr>
+<tr><td style="padding:22px 32px 18px;border-bottom:1px solid #e5e7eb">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+  <td style="font-family:Georgia,'Times New Roman',serif;font-size:21px;line-height:1.2;color:${BRAND}"><a href="${SITE}" style="color:${BRAND};text-decoration:none">${esc(JOURNAL_INFO.title)}</a>
+    <div style="font-family:${SANS};font-size:12px;color:#6b7280;margin-top:4px">${esc(JOURNAL_INFO.publisher)}</div></td>
+  <td align="right" style="font-family:${SANS};font-size:11px;color:#6b7280;white-space:nowrap;vertical-align:top">ISSN ${JOURNAL_INFO.issnPrint}<br>eISSN ${JOURNAL_INFO.issnOnline}</td>
+  </tr></table></td></tr>
+<tr><td style="padding:30px 32px 10px;font-family:${SANS};font-size:15px;line-height:1.6;color:#1f2937">
+<h1 style="margin:0 0 20px;font-family:${SANS};font-size:24px;line-height:1.3;font-weight:600;color:#111827">${esc(title)}</h1>
+${blocks.map(p).join("\n")}
 </td></tr>
-<tr><td style="padding:14px 24px;border-top:1px solid #eee;font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#777">
-${esc(JOURNAL_INFO.title)} · <a href="${SITE}" style="color:#823130">www.jer-journal.org</a> · ${esc(JOURNAL_INFO.contactEmail)}
+<tr><td style="padding:0 32px 28px;font-family:${SANS};font-size:15px;line-height:1.6;color:#1f2937">Kind regards,<br><b>Editorial Office</b><br>${esc(JOURNAL_INFO.title)}</td></tr>
+<tr><td style="padding:22px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;font-family:${SANS};font-size:12px;line-height:1.6;color:#6b7280">
+This is an automated message from the ${esc(JOURNAL_INFO.title)}; replies go to the editorial office.<br>
+<a href="${SITE}" style="color:${LINK};text-decoration:none">www.jer-journal.org</a> &nbsp;·&nbsp; <a href="mailto:${esc(JOURNAL_INFO.contactEmail)}" style="color:${LINK};text-decoration:none">${esc(JOURNAL_INFO.contactEmail)}</a><br>
+© ${new Date().getFullYear()} ${esc(JOURNAL_INFO.title)}, ${esc(JOURNAL_INFO.publisher)}
 </td></tr></table></td></tr></table></body></html>`;
 }
 
@@ -71,12 +102,12 @@ export function accountCreatedEmail(user: { name: string; email: string }) {
     text: lines.join("\n\n"),
     html: layout(title, [
       `Dear ${esc(user.name)},`,
-      `Welcome to the <i>${esc(JOURNAL_INFO.title)}</i>. Your reader account has been created with this email address (<b>${esc(user.email)}</b>).`,
-      `With your account you can save articles to your library, follow content alerts and track your manuscript submissions.`,
-      `<a href="${SITE}" style="display:inline-block;background:#823130;color:#ffffff;text-decoration:none;padding:9px 16px;font-family:Helvetica,Arial,sans-serif;font-size:14px">Go to the journal</a>`,
-      `If you did not create this account, please contact us at <a href="mailto:${esc(JOURNAL_INFO.contactEmail)}">${esc(JOURNAL_INFO.contactEmail)}</a>.`,
-      `Editorial Office<br>${esc(JOURNAL_INFO.title)}`,
-    ]),
+      `Welcome to the <i>${esc(JOURNAL_INFO.title)}</i>. Your reader account has been created successfully.`,
+      details([["Name", esc(user.name)], ["Email address", esc(user.email)]]),
+      `With your account you can save articles to your library, set up content alerts and track your manuscript submissions.`,
+      button(SITE, "Go to the journal"),
+      `If you did not create this account, please contact us at <a href="mailto:${esc(JOURNAL_INFO.contactEmail)}" style="color:${LINK}">${esc(JOURNAL_INFO.contactEmail)}</a>.`,
+    ], "Your reader account has been created."),
   };
 }
 
@@ -95,10 +126,11 @@ export function signInEmail(user: { name: string; email: string }, info: { at: D
     text: lines.join("\n\n"),
     html: layout(title, [
       `Dear ${esc(user.name)},`,
-      `Your <i>${esc(JOURNAL_INFO.title)}</i> account (<b>${esc(user.email)}</b>) was signed in on <b>${esc(when(info.at))}</b> from <b>${esc(info.device)}</b>.`,
-      `If this was you, there is nothing to do.`,
-      `If you don't recognise this sign-in, please contact us at <a href="mailto:${esc(JOURNAL_INFO.contactEmail)}">${esc(JOURNAL_INFO.contactEmail)}</a> straight away.`,
-      `Editorial Office<br>${esc(JOURNAL_INFO.title)}`,
-    ]),
+      `We noticed a new sign-in to your <i>${esc(JOURNAL_INFO.title)}</i> account.`,
+      details([["Account", esc(user.email)], ["Date and time", esc(when(info.at))], ["Device", esc(info.device)]]),
+      `If this was you, there is nothing more to do.`,
+      `If you don't recognise this sign-in, please contact us at <a href="mailto:${esc(JOURNAL_INFO.contactEmail)}" style="color:${LINK}">${esc(JOURNAL_INFO.contactEmail)}</a> straight away.`,
+      button(SITE, "Go to the journal"),
+    ], "A new sign-in to your account was detected."),
   };
 }
