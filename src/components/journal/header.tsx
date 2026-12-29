@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Search, Menu, X, ChevronDown, User, Bell, LogOut, Bookmark, FileText } from "lucide-react";
+import { Search, Menu, X, ChevronDown, User, Bell, LogOut, Bookmark, FileText, FilePlus2 } from "lucide-react";
 import { useNav, type PageId } from "./nav-context";
 import { NEWS_ITEMS } from "@/data/journal";
 import { useSession } from "./session";
+import { useIsAdmin } from "./use-admin";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -78,6 +79,7 @@ export function Header() {
     navigate(p, anchor ? { anchor } : undefined);
     setMobileOpen(false);
   };
+  const isAdmin = useIsAdmin();
   const goAccount = (tab?: string) => navigate("account", tab ? { params: { tab } } : undefined);
   const isActive = (item: NavItem) => page === item.page || !!item.children?.some((c) => c.page === page);
 
@@ -138,6 +140,12 @@ export function Header() {
                     <span className="block text-xs text-gray-500 truncate">{user.email}</span>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  {isAdmin && (
+                    <>
+                      <DropdownMenuItem onClick={() => navigate("admin")} className="cursor-pointer font-semibold text-primary"><FilePlus2 className="w-4 h-4" /> Admin portal — add papers</DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                    </>
+                  )}
                   <DropdownMenuItem onClick={() => goAccount("saved")} className="cursor-pointer"><Bookmark className="w-4 h-4" /> Saved articles</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => goAccount("submissions")} className="cursor-pointer"><FileText className="w-4 h-4" /> My submissions</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => goAccount("profile")} className="cursor-pointer"><User className="w-4 h-4" /> Profile &amp; alerts</DropdownMenuItem>

@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
-import { Bookmark, FileText, User, Bell, LogOut, Send, Loader2, Download, Trash2 } from "lucide-react";
+import { Bookmark, FileText, User, Bell, LogOut, Send, Loader2, Download, Trash2, FilePlus2 } from "lucide-react";
+import { useIsAdmin } from "../use-admin";
 
 type SubmissionRow = {
   id: string;
@@ -39,6 +40,7 @@ const TYPE_LABEL: Record<string, string> = {
 export function AccountPage() {
   const { navigate, params } = useNav();
   const { user, ready, saved, signOut, openAuth, openCite, toggleSave } = useSession();
+  const isAdmin = useIsAdmin();
   const tab = TABS.some((t) => t.id === params.tab) ? params.tab : "saved";
 
   if (!ready) {
@@ -72,6 +74,12 @@ export function AccountPage() {
             <h1 className="font-serif text-3xl sm:text-4xl font-bold">{user.name}</h1>
             <p className="font-sans text-sm opacity-80 mt-1">{user.email}{user.affiliation ? ` · ${user.affiliation}` : ""}</p>
           </div>
+          <div className="flex flex-wrap gap-2">
+          {isAdmin && (
+            <Button onClick={() => navigate("admin")} className="font-sans bg-accent text-white hover:bg-accent/90 rounded-sm">
+              <FilePlus2 className="w-4 h-4 mr-2" /> Admin portal — add papers
+            </Button>
+          )}
           <Button
             variant="outline"
             onClick={async () => { await signOut(); navigate("home"); }}
@@ -79,6 +87,7 @@ export function AccountPage() {
           >
             <LogOut className="w-4 h-4 mr-2" /> Sign out
           </Button>
+          </div>
         </div>
       </section>
 
