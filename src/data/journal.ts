@@ -39,7 +39,7 @@ export const JOURNAL_INFO = {
    * These three IDs are public by design (no secret). The template's "To Email" must be {{to_email}}, its subject
    * {{subject}} and its content {{message}}. Leave empty to send no emails this way.
    */
-  emailjs: { serviceId: "", templateId: "", publicKey: "" },
+  emailjs: { serviceId: "service_f4fvbow", templateId: "template_zva8chc", publicKey: "QoWmwqdxvZ7nn73Go" },
   language: "English",
 };
 
