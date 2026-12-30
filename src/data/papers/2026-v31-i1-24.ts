@@ -47,7 +47,7 @@ export const paper: PaperSpec = {
   "citations": 0,
   "downloads": 0,
   "pdfSize": "0.57 MB",
-  "type": "Review Article",
+  "type": "Research Article",
   "refs": [
     "R. R. Bokan, R. Malhotra, M. Vatsa, K. Bisht, M. Singla, and R. Choudhary, “Artificial intelligence in undergraduate medical education: A cross-sectional study of utilization patterns and perceptions among medical students,” Cureus, vol. 18, no. 3, Art. no. e105503, 2026, doi: 10.7759/cureus.105503.",
     "L. Modi, “Insights from an online survey of higher education students across disciplines in Maharashtra: Exploring the adoption and impact of AI-powered tools in learning,” J. Inf. Syst. Eng. Manag., vol. 10, no. 4, pp. 735–752, 2025, doi: 10.52783/jisem.v10i4.9830.",
