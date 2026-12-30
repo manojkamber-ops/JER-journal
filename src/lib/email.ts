@@ -244,11 +244,11 @@ export function authorLetter(kind: LetterKind, author: LetterAuthor, paper: Lett
   const after = accepted
     ? {
         html: [
-          `The editorial office will contact you if anything further is needed before publication. Please quote the manuscript reference above in any correspondence with us at ${mail}.`,
+          `${paper.publishedOnline ? "" : "The editorial office will contact you if anything further is needed before publication. "}Please quote the manuscript reference above in any correspondence with us at ${mail}.`,
           `Thank you for choosing the <i>${esc(JOURNAL_INFO.title)}</i> for your work.`,
         ],
         text: [
-          `The editorial office will contact you if anything further is needed before publication. Please quote the manuscript reference above in any correspondence with us at ${JOURNAL_INFO.contactEmail}.`,
+          `${paper.publishedOnline ? "" : "The editorial office will contact you if anything further is needed before publication. "}Please quote the manuscript reference above in any correspondence with us at ${JOURNAL_INFO.contactEmail}.`,
           `Thank you for choosing the ${JOURNAL_INFO.title} for your work.`,
         ],
       }
