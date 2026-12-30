@@ -148,7 +148,8 @@ export type LetterPaper = {
 /** Formal acceptance-and-publication letter to an author, sent when their paper is first published from the admin portal. */
 export function acceptanceEmail(author: LetterAuthor, paper: LetterPaper, sentOn = new Date()) {
   const url = `${SITE}/#/article/${paper.id}`;
-  const doiUrl = `https://doi.org/${paper.doi}`;
+  // DOIs are not yet registered with Crossref (HANDOFF.md), so link to the journal's own DOI page, which resolves them.
+  const doiUrl = `${SITE}/#/doi/${paper.doi}`;
   const ref = `JER-${paper.id}`;
   const today = sentOn.toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" });
   const fullName = [author.title?.trim(), author.name.trim()].filter(Boolean).join(" ");
@@ -156,7 +157,7 @@ export function acceptanceEmail(author: LetterAuthor, paper: LetterPaper, sentOn
   const address = [author.department, author.institution, [author.city, author.country].filter((x) => x?.trim()).join(", ")]
     .map((x) => x?.trim()).filter(Boolean) as string[];
   const issue = `Volume ${paper.volume}, Issue ${paper.issue} (${paper.year})${paper.pages ? `, pp. ${paper.pages}` : ""}`;
-  const citation = `${paper.authors.join(", ")} (${paper.year}). ${paper.title}. ${JOURNAL_INFO.title}, ${paper.volume}(${paper.issue})${paper.pages ? `, ${paper.pages}` : ""}. https://doi.org/${paper.doi}`;
+  const citation = `${paper.authors.join(", ")} (${paper.year}). ${paper.title}. ${JOURNAL_INFO.title}, ${paper.volume}(${paper.issue})${paper.pages ? `, ${paper.pages}` : ""}. doi: ${paper.doi}`;
   const history = [
     paper.received && `Received ${longDate(paper.received)}`,
     paper.accepted && `Accepted ${longDate(paper.accepted)}`,
