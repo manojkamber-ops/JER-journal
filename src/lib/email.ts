@@ -174,7 +174,7 @@ export function authorLetter(kind: LetterKind, author: LetterAuthor, paper: Lett
   const history = [
     paper.received && `Received ${longDate(paper.received)}`,
     paper.accepted && `Accepted ${longDate(paper.accepted)}`,
-    !accepted && paper.publishedOnline && `Published online ${longDate(paper.publishedOnline)}`,
+    paper.publishedOnline && `Published online ${longDate(paper.publishedOnline)}`,
   ].filter(Boolean).join(" · ");
   const acceptedOn = paper.accepted ? ` on ${longDate(paper.accepted)}` : "";
 
