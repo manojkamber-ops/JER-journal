@@ -79,7 +79,7 @@ Key files:
 | 2026-v31-i1-21 | Investment Patterns and Their Economic Impact on Startup Development in Gujarat: A Quantitative Assessment | Rahul Pareek, Dr. Payal Mehta (Gujarat Law Society University) |
 | 2026-v31-i1-22 | An Empirical Assessment of Household Wealth Accumulation, Savings Propensity and Investment Portfolio Behaviour in Rural Central Gujarat | Dipali Jadav, Dr. Ashwinkumar Patel (Parul University) |
 | 2026-v31-i1-23 | Income Elasticity of Savings, Risk Preferences and Financial Asset Allocation among Rural Households: An Econometric Analysis of Central Gujarat | Dipali Jadav, Dr. Ashwinkumar Patel (Parul University) |
-| 2026-v31-i1-24 | Relationship between AI Tool Usage and Learning Outcomes among Undergraduate Students in Maharashtra: A Review of Indian Evidence and a Survey Framework (Review Article) | Manisha Sanjay Kataria, Ankamreddi Rama Mohan (Sandip University) |
+| 2026-v31-i1-24 | Relationship between AI Tool Usage and Learning Outcomes among Undergraduate Students in Maharashtra: A Review of Indian Evidence and a Survey Framework (Research Article) | Manisha Sanjay Kataria, Ankamreddi Rama Mohan (Sandip University) |
 
 - **Archive:** Volumes 1–31 are listed. All past issues are empty and show a 🔒; clicking one shows a
   members-only notice, then sign-in. Pattern used: semi-annual 1996–2004, quarterly (Jan/Apr/Jul/Oct) from 2005.
