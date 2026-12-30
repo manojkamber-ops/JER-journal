@@ -47,7 +47,7 @@ export const paper: PaperSpec = {
   "received": "2025-05-28",
   "accepted": "2026-02-03",
   "published": "2026-10-08",
-  "publishedOnline": "2026-10-23",
+  "publishedOnline": "2026-12-30",
   "citations": 0,
   "downloads": 0,
   "pdfSize": "0.09 MB",
