@@ -117,7 +117,9 @@ Key files:
    - "Your account has been created" (sign-up) and "New sign-in to your account" (every sign-in), to the user;
    - a formal **acceptance and publication letter** to every author with an email address. After a paper is first
      published in the admin portal, a preview opens; nothing is sent until the editor clicks **Send acceptance mail**.
-     Published papers also have an **Acceptance mail** button (preview, then send). Signed by the Editorial Office.
+     Published papers have two buttons, **Acceptance & publication mail** and **Publication notice** (preview, then
+     send; the preview can switch between them). `authorLetter()` in `src/lib/email.ts` also has an acceptance-only
+     letter. Signed by the Editorial Office.
 
    How it is wired: browser → **EmailJS** (free plan, 200 emails/month; account of manojkamber@gmail.com) → service
    **JER Brevo** (`service_f4fvbow`) → **Brevo** SMTP (key "JER Journal Acceptance") → recipient. Template
